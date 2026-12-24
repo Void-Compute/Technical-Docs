@@ -1,5 +1,8 @@
 # Vulkan 1 Driver Loader Analysis (vulkan-1.dll)
 
+> **Document status:** HISTORICAL - Vendor loader analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report details the inner workings of the ulkan-1.dll, which acts as the primary bridge between Omniverse's rendering framework and the vendor Vulkan ICD (Installable Client Driver).
 
 ## 1. Core Purpose

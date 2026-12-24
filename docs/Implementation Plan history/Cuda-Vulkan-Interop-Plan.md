@@ -1,5 +1,8 @@
 # CUDA-Vulkan Interop Implementation Plan
 
+> **Document status:** HISTORICAL - Implementation plan for the CUDA-Vulkan interop bridge; the bridge shipped. See [status convention](../../README.md#document-status-convention).
+
+
 ## Problem Statement
 
 When Omniverse renders a frame in Vulkan, it shares that render buffer with CUDA for physics/compute via `cuImportExternalMemory`. The data flow is:

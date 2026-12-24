@@ -1,5 +1,8 @@
 # Backend V — Implementation Plan (Ghost OptiX "core-v": Vulkan hardware-RT)
 
+> **Document status:** EXPERIMENTAL - Backend V (Vulkan hardware-RT) landed as a probe/experimental backend; full validation pending. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status: V1–V5 landed 2026-10-12 (autonomous session); rig validation pending.**
 > See `AUTONOMY_SESSION_PLAN.md` completion log for the verified evidence trail.
 > Every Vulkan constant/struct in the new `ghost_optix_backend_v.h` is verified

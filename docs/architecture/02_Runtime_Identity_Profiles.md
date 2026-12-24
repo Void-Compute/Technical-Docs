@@ -1,5 +1,8 @@
 # Ghost Runtime Identity Profiles — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents the runtime identity subsystem: how the Ghost Environment
 presents a stable, coherent CUDA device identity to host applications running on
 AMD RDNA/Vega hardware, and how per-series attribute mapping keeps capability

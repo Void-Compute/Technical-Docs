@@ -1,5 +1,8 @@
 # Ghost Environment Orchestration — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents the environment orchestration subsystem: the environment
 variables, Python import hooks, registry configuration, and cleanup machinery
 that place the host application inside a correctly configured runtime before its

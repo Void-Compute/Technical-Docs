@@ -1,5 +1,8 @@
 # GHOST PXR MODE — Full Isaac Sim on AMD via the compatibility viewport
 
+> **Document status:** HISTORICAL - Plan for the earlier PXR compatibility-viewport route; superseded by the OptiX translation path. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status: READY TO IMPLEMENT (2026-09-02).** Goal: full Isaac Sim application with a
 > live viewport on AMD, using the proven self-provisioning pxr path — while keeping all
 > CUDA compute (Warp/PhysX) running through the Ghost stack.

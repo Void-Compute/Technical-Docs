@@ -1,5 +1,8 @@
 # Ghost Project — Backend S ("soft"): real CPU ray tracing
 
+> **Document status:** IMPLEMENTED - Backend S (soft) is present in the released source. See [status convention](../../README.md#document-status-convention).
+
+
 > Status: implemented end-to-end and verified on the Intel laptop (640x480, 4 spp,
 > 33/33 checks, ~0.4 s). No GPU or CUDA driver required.
 

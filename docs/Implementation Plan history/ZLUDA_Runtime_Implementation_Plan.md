@@ -1,5 +1,8 @@
 # CUDA Runtime & Initialization Implementation Plan
 
+> **Document status:** HISTORICAL - Implementation plan for the CUDA runtime shim; the shim shipped. See [status convention](../../README.md#document-status-convention).
+
+
 ## Problem Statement
 
 During the startup phase of Omniverse Isaac Sim, the engine experiences deep initialization failures when attempting to interact with the CUDA driver and runtime layers. The data flow leading to the crashes involves two primary error chains:

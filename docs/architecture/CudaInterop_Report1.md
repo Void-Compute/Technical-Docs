@@ -1,5 +1,8 @@
 # CUDA Interop Plugin Analysis (carb.cudainterop.plugin.dll)
 
+> **Document status:** HISTORICAL - Vendor plugin analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report details the inner workings of the `carb.cudainterop.plugin.dll`, which acts as the primary bridge between Omniverse's Carbonite framework and the NVIDIA CUDA Driver API. 
 
 ## 1. Core Purpose

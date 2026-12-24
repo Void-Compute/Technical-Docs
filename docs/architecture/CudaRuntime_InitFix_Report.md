@@ -1,5 +1,8 @@
 # Ghost CUDA Runtime & Initialization Fix — Technical Report
 
+> **Document status:** IMPLEMENTED - Runtime shim and initialization fixes are present in the released source. See [status convention](../../README.md#document-status-convention).
+
+
 This report details the design, implementation, and operational behavior of the Ghost CUDA Runtime Shim and cuInit HIP Fallback, which resolve CUDA Error 35 (`cudaErrorInsufficientDriver`) and `ZLUDA_MISSING:cuInit` failures during Omniverse (Isaac Sim) startup on AMD hardware.
 
 ## 1. The Problem

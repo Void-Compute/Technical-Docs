@@ -1,5 +1,8 @@
 # D3D12 Graphics Plugin Analysis (carb.graphics-direct3d.plugin.dll)
 
+> **Document status:** HISTORICAL - Vendor analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report details the NVIDIA-specific integrations and execution branches utilized by the Isaac Sim / Omniverse Direct3D 12 graphics foundation (`carb.graphics-direct3d.plugin.dll`). 
 
 While D3D12 is a Microsoft standard, Omniverse heavily augments it with proprietary NVIDIA SDKs via direct DLL linkages and NVAPI.

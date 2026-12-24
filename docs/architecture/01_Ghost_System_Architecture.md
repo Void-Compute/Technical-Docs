@@ -1,5 +1,8 @@
 # Ghost System Architecture — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 The AMD Ghost Environment is a runtime interoperability layer that enables
 CUDA-first AI and rendering applications to execute on AMD RDNA/Vega hardware. This
 report describes the layered component model, the deployment architecture, and the

@@ -1,5 +1,8 @@
 # OptiX cube test (Backends S / H / V)
 
+> **Document status:** HISTORICAL - Test-harness documentation from the development tree. See [status convention](../../README.md#document-status-convention).
+
+
 Renders a flat-shaded cube through the real OptiX 8.1 host ABI:
 
 ```

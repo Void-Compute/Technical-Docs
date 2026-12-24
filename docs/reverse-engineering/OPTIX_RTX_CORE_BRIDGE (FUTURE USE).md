@@ -1,5 +1,8 @@
 # Ghost Project — OptiX RTX Core Bridge (Future-Use Plan)
 
+> **Document status:** HISTORICAL - Archived future-use design (2026-08/09); superseded by the implemented OptiX backends and OPTIX_STATUS. See [status convention](../../README.md#document-status-convention).
+
+
 > **2026-09-16 super-session:** full nrend compiler-stack recon → `NREND_SLANG_RECON.md`;
 > consolidated all-backend implementation plan → `GHOST_OPTIX_FULL_IMPLEMENTATION_PLAN.md`.
 > ABI-87 48-slot map recovered offline from headers embedded in nrend.dll itself.

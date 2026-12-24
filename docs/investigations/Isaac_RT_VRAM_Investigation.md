@@ -1,5 +1,8 @@
 # Isaac Sim 6.2 / Ghost / AMDVLK — VRAM, RT Stack, and Physics Investigation Notes
 
+> **Document status:** HISTORICAL - Investigation log (2026-12-17); the root cause was resolved by the SPIR-V constant-array merge shipped in Beta v2. See [status convention](../../README.md#document-status-convention).
+
+
 Last updated: 2026-12-17 (while a new Isaac run with SPIR-V dump enabled was in progress).
 
 This document records the investigation into:
@@ -27,8 +30,10 @@ This document records the investigation into:
 
 ## 1. Current bottom line
 
-- `[VERIFIED]` The ~7.6–8.1 GB jump is caused by AMDVLK/PAL allocating a **compute scratch ring** sized from the ray-tracing pipeline's worst-case per-thread stack:
+- `[VERIFIED]` The ~7.6–8.1 GB jump is dominated by AMDVLK/PAL allocating a **compute scratch ring** sized from the ray-tracing pipeline's worst-case per-thread stack:
   `stack_bytes × 32 lanes × 1,922 wave slots`.
+
+> **Attribution note.** The ~7.6 GB figure describes the dominant scratch reservation attributed to the main ray-tracing pipeline (`124,000 B × 32 × 1,922 = 7,626,496,000 B`). It is not a claim that every byte allocated during pipeline creation belongs to this reservation: the measured heap delta also includes other application and driver allocations that coincide with pipeline creation and the first trace submission, and those are not attributed to the scratch ring.
 - `[VERIFIED]` The current main RT pipeline computes `formula = 124,000 bytes` per thread (`RTMAIN_SUMMARY`, run PID 18600).
 - `[VERIFIED]` 92% of that stack is one class of shader: **20 of 178 pipeline libraries** have `maxIsec = 114,512 bytes` (procedural intersection shaders / procedural hit groups: `stages=0x1600`, `stageCount=3`, `gtype=2`). Every other intersection shader is ~992 B.
 - `[VERIFIED]` Without those giant intersection stacks, the same formula drops to `10,672 bytes` → scratch ring `~656 MB` instead of `~7.6 GB`.

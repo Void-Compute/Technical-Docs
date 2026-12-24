@@ -1,3 +1,6 @@
+> **Document status:** HISTORICAL - Early README draft (v1.56 era), kept for history. See [status convention](../../README.md#document-status-convention).
+
+
 <div align="center">
 
 # AMD Ghost Environment

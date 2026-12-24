@@ -1,5 +1,8 @@
 # Ghost CUDA-Vulkan Interop Bridge — Technical Report
 
+> **Document status:** IMPLEMENTED - Interop bridge is present in the released source (ghost_cuda_interop). See [status convention](../../README.md#document-status-convention).
+
+
 This report details the design, implementation, and operational behavior of the Ghost CUDA-Vulkan Interop Bridge, which enables Omniverse (Isaac Sim) to share GPU render buffers between the AMD Vulkan graphics pipeline and the HIP compute pipeline via the CUDA external memory/semaphore API surface.
 
 ## 1. The Problem

@@ -1,5 +1,8 @@
 # Ghost MDL Materials Plan — MDL on the pxr/Storm path
 
+> **Document status:** PLANNED - Design proposal for MDL material conversion; not shipped as the primary path. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status: READY TO IMPLEMENT (2026-09-03).** Goal: make Isaac Sim's MDL materials
 > (OmniPBR family) render correctly on the pxr/Storm compatibility viewport — closing
 > the last visual-fidelity gap of the MVP.

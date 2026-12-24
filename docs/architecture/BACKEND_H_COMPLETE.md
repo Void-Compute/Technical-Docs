@@ -1,5 +1,8 @@
 # Backend H — Complete Technical Description
 
+> **Document status:** IMPLEMENTED - Backend H is present in the released source (GHOST_OPTIX_MODE=core-h). See [status convention](../../README.md#document-status-convention).
+
+
 **Status:** Implemented end-to-end, compiles clean, linked into `nvoptix.dll` as
 `GHOST_OPTIX_MODE=core-h`. This document describes exactly what it is, how it works,
 where it lives in the codebase, and what it's for.

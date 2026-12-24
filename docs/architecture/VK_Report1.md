@@ -1,5 +1,8 @@
 # Vulkan Graphics Plugin Analysis (carb.graphics-vulkan.plugin.dll)
 
+> **Document status:** HISTORICAL - Vendor plugin analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report details the Vulkan extensions (KHR and NV) utilized by the Isaac Sim / Omniverse Vulkan graphics foundation (`carb.graphics-vulkan.plugin.dll`), along with the identified execution branches and NVIDIA-specific integrations.
 
 ## 1. Required and Supported Extensions

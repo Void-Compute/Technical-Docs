@@ -1,5 +1,8 @@
 # Ghost OptiX — Backend H Test Suite (`tests/optix_h/`)
 
+> **Document status:** HISTORICAL - Test-harness documentation from the development tree. See [status convention](../../README.md#document-status-convention).
+
+
 Runs on **any Windows box**, no GPU required (this laptop proves it). Exercises the
 unified `nvoptix.dll` through the **real OptiX 8.1 ABI** — every call goes through
 `optixQueryFunctionTable` + the function table pointers, exactly like nrend does.

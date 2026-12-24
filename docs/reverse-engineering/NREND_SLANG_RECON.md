@@ -1,5 +1,8 @@
 # nrend.dll Deep Recon — Slang Compiler + NVRTC Runtime Compilation Pipeline
 
+> **Document status:** HISTORICAL - Reverse-engineering analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 > **Date:** 2026-09-16 (Ghost session, "full investigation" pass)
 > **Targets:** `extscache/omni.hydra.rtx-1.0.0+69cbf6ad.wx64.r/bin/deps/nrend.dll` (283 MB)
 > and `extscache/omni.kit.usd.mdl-1.1.5+69cbf6ad.wx64.r.cp311/bin/nrend.dll` (283 MB, identical string profile)

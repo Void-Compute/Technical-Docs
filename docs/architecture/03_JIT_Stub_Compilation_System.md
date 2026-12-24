@@ -1,5 +1,8 @@
 # Ghost JIT Stub Compilation System — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents Ghost's just-in-time stub compilation subsystem: the
 runtime generation of hardware-specific C++ sources and their compilation into
 native DLLs via the host's MSVC toolchain. This mechanism is what allows Ghost's

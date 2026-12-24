@@ -1,5 +1,8 @@
 # Total Failure Contingency Plan — pxr viewport dead: technical routes to a viewport on AMD
 
+> **Document status:** HISTORICAL - Contingency planning document from the earlier viewport investigation. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status: REWRITTEN 2026-08-31 per user directive: NO alternatives (no cloud, no
 > Blender viz, no other simulators). Pure engineering routes only — if the pxr
 > extension route fails, these are the remaining ways to get an Isaac Sim viewport

@@ -1,5 +1,8 @@
 # Ghost Project — Backend H ("Hipstra"): OptiX 8.x on AMD via PTX rewrite + ZLUDA
 
+> **Document status:** HISTORICAL - Earlier Backend H description (2026-09-16); superseded by BACKEND_H_COMPLETE.md. See [status convention](../../README.md#document-status-convention).
+
+
 > Date: 2026-09-16. Status: **implemented end-to-end, compiles clean, awaiting main-rig
 > validation runs.** This is the full, working mechanism. Nothing in here is a plan.
 

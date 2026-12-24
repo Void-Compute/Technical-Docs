@@ -1,5 +1,8 @@
 # Warp Compute Validation on RDNA — Technical Report
 
+> **Document status:** HISTORICAL - Validation report retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents the empirical validation of NVIDIA Warp 1.13 executing
 through the Ghost Environment on AMD RDNA hardware — the strongest available
 end-to-end proof that the complete CUDA runtime-compile pipeline (initialization,

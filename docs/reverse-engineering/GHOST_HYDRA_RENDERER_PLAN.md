@@ -1,5 +1,8 @@
 # Ghost Project — Own Renderer via Kit's SceneRenderer/Hydra boundary
 
+> **Document status:** HISTORICAL - Plan for the earlier pxr/Storm viewport route; superseded by the OptiX translation path. See [status convention](../../README.md#document-status-convention).
+
+
 > **🏆 MVP ACHIEVED — 2026-09-03: FULL ISAAC SIM (NEWTON) RENDERING ON AMD RADEON.**
 > The `isaacsim.exp.hydra.newton.kit` fork (Newton physics + Pixar Storm viewport +
 > RTX chain disabled at four layers) ran on the main rig (RX 7800 XT) through the

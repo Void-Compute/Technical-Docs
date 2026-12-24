@@ -1,5 +1,8 @@
 # Ghost Diagnostics and Trace Infrastructure — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents Ghost's trace infrastructure: the per-call logging design,
 the log taxonomy, and the reason the trace log doubles as the canonical bug-report
 format for the project's community testing program.

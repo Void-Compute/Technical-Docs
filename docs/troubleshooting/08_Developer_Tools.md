@@ -1,5 +1,8 @@
 # Ghost Developer Tools — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents the operator tools exposed by the Ghost shell: `doctor`,
 `benchmark`, `translate`, `install-deps`, and `clean`. These commands exist
 because a single-operator interoperability project must make diagnosis,

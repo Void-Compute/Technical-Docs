@@ -1,5 +1,8 @@
 # Ghost Project — OptiX-8.x Full Implementation Plan (Endgame Edition)
 
+> **Document status:** HISTORICAL - Implementation plan (2026-09/10); most phases landed, later superseded by the Backend C design. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status update 2026-10-12 (autonomous session):**
 > - main.rs: Backend H + all deps (optix_abi.h, backend_h/backend_v.h, ghost_nvrtc_tee.cpp) now **embedded via `include_str!`** and JIT-compiled with the same vcvars→`cl /LD` pattern as the other stubs (no cwd-dependency). Restored `Cargo.toml`. Rust unit tests green (`cargo test`).
 > - `ghost_optix_backend_v.h` **rewritten as a real implementation** (was a skeleton): all Vulkan constants verified against `vkspec.pdf` (`tools/check_vk_consts.py`, 103 verified, `VKSPEC_EVIDENCE.md`); full VK device/queue/feature probing; BLAS/TLAS builders from real `OptixBuildInput`s (with OptiX→VK format/flag maps + 64B instance packer, host-bounced via in-proc nvcuda bridge); AS compaction; SBT full-ptr headers; per-pipeline GLSL dispatch generator (rayQuery); embedded driver-validated SPIR-V probe. App-shader execution stays phase-gated (`GHOST_CORE_V_TRANSLATE`) and fails loudly, per plan §8. Host tests: `tests/backend_v_host_test.cpp` 45/45 + on-GPU probe OK. Main-rig gates pending (RT traversal on 7800 XT).

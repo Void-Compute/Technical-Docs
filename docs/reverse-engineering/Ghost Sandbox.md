@@ -1,5 +1,8 @@
 # Implementation Plan: Ghost Sandbox
 
+> **Document status:** PLANNED - Design proposal for a standalone instrumentation framework; not part of the released Ghost source. See [status convention](../../README.md#document-status-convention).
+
+
 > A standalone Windows dynamic binary instrumentation, live memory editing, and universal hardware identity spoofing framework.
 
 ## 1. Overview

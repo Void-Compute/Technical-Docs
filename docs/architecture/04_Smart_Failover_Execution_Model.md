@@ -1,5 +1,8 @@
 # Ghost Smart Failover Execution Model — Technical Report
 
+> **Document status:** HISTORICAL - Technical report describing the system as of mid-2026; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 This report documents Ghost's dual-backend execution model: how applications are
 launched natively on ROCm first, monitored, and relaunched through the ZLUDA
 translation layer on failure — and the Waiting Room interface that manages the

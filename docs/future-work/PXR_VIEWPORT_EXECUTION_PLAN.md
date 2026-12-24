@@ -1,5 +1,8 @@
 # PXR Viewport Execution Plan — step-by-step with verification runs & outcome branches
 
+> **Document status:** HISTORICAL - Operational runbook for the earlier PXR route; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status: READY TO EXECUTE (2026-08-31).** Companion to `GHOST_HYDRA_RENDERER_PLAN.md`
 > (architecture + recon evidence). This file is the operational runbook: every step
 > has a command, an expected log signal, and outcome branches with next actions.

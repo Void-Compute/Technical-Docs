@@ -1,5 +1,8 @@
 # Vulkan 1 Driver Exports
 
+> **Document status:** HISTORICAL - Vendor loader analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 The following is the complete list of all 265 identical exports found across NVIDIA (`vulkan-1-x64.dll`, `vulkan-1-x86.dll`) and AMD (`vulkan-1.dll`):
 
 ```c

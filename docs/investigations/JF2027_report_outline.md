@@ -1,5 +1,8 @@
 # Jugend forscht 2027 — Berichtsentwurf (15 Seiten)
 
+> **Document status:** PLANNED - Outline for the Jugend forscht 2027 report; the report is not yet written. See [status convention](../../README.md#document-status-convention).
+
+
 **Arbeitstitel:** Ghost — OptiX-Raytracing auf AMD-GPUs: API-Übersetzung, Evaluierung und Grenzen am Beispiel von Blender Cycles und Isaac Sim
 **English:** Ghost — OptiX Ray Tracing on AMD GPUs: API Translation, Evaluation and Limits
 

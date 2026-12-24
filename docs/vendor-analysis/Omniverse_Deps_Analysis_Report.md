@@ -1,5 +1,8 @@
 # Omniverse Dependency Deep Dive Report
 
+> **Document status:** HISTORICAL - Vendor dependency analysis retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 Written for 143 DLLs in `<ISAAC_DIR>\extscache\omni.gpu_foundation-0.0.0+6312fa25.wx64.r.cp312\bin\deps`.
 
 ## 1. Proprietary NVIDIA SDKs (High Crash Risk)

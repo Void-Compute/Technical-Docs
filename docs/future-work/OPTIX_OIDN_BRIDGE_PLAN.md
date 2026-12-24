@@ -1,5 +1,8 @@
 # Ghost Project — OptiX → OIDN Denoiser Bridge
 
+> **Document status:** IMPLEMENTED - Plan landed as Backend D (OIDN denoiser bridge) in the released source. See [status convention](../../README.md#document-status-convention).
+
+
 > **Status: DRAFT v2 (device-resident data path) — awaiting review, no code written yet.**
 > Date: 2026-08-31
 > Supersedes: draft v1 (CPU reference path).

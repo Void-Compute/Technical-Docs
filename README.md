@@ -16,10 +16,32 @@ The complete documentation and engineering history of making NVIDIA-first softwa
 - **[`docs/vendor-analysis/`](docs/vendor-analysis/)** — Vendor plugin and dependency analysis (D3D, Omniverse deps), integrity-check hunt report.
 - **[`docs/troubleshooting/`](docs/troubleshooting/)** — Diagnostics & trace infrastructure (06), developer tools (08).
 - **[`docs/future-work/`](docs/future-work/)** — PXR mode plan, OIDN denoiser bridge plan, viewport execution plan, total-failure contingency plan.
-- **[`docs/Implementation Plan history/`](docs/Implementation%20Plan%20history/)** — Historical implementation plans and reports: CUDA↔Vulkan interop, CUPTI, ZLUDA runtime, CUDA-Vulkan interop bridge report, autonomous session log.
+- **[`docs/Implementation Plan history/`](docs/Implementation%20Plan%20history/)** — Historical implementation plans and reports: CUDA↔Vulkan interop, CUPTI, ZLUDA runtime, CUDA-Vulkan interop bridge report.
 - **[`docs/investigations/`](docs/investigations/)** — Isaac Sim RTX VRAM investigation (the ~7.6 GB AMDVLK/PAL scratch-ring root cause and its SPIR-V constant-array merge fix) and the Jugend forscht 2027 report outline.
 - **[`docs/tests/`](docs/tests/)** — Backend H test-suite README and the `optix_cube` test README.
 - **[`docs/misc/`](docs/misc/)** — Early AMD Ghost Environment README draft.
+
+## Document status convention
+
+Each document carries a one-line **Document status** banner at the top:
+
+| Status | Meaning |
+|---|---|
+| **IMPLEMENTED** | Present in the released source (`AMD-Ghost-Enviroment` main, Beta v2 / v10.9.0+). |
+| **EXPERIMENTAL** | Implemented but incompletely validated. |
+| **PLANNED** | Design or proposal, not shipped. |
+| **HISTORICAL** | Retained for engineering provenance. |
+
+Implementation plans and design documents are tagged accordingly so that proposals, historical notes and shipped behaviour are not confused.
+
+## Contributing
+
+Questions, bug reports, hardware reports and improvements belong in the main repository:
+
+- **[Contributing guidelines](https://github.com/Void-Compute/AMD-Ghost-Enviroment/blob/main/CONTRIBUTING.md)** — branches, evidence requirements, ABI/performance validation and PR process.
+- **[Security policy](https://github.com/Void-Compute/AMD-Ghost-Enviroment/blob/main/SECURITY.md)** — private reporting for security issues.
+- **[Code of conduct](https://github.com/Void-Compute/AMD-Ghost-Enviroment/blob/main/CODE_OF_CONDUCT.md)**
+- [Issues](https://github.com/Void-Compute/AMD-Ghost-Enviroment/issues) · [Discord](https://discord.gg/HvUPDhJQns)
 
 ## Notes
 

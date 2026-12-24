@@ -1,5 +1,8 @@
 # OptiX 8 on AMD via Ghost/ZLUDA — status and engineering notes
 
+> **Document status:** HISTORICAL - Engineering log through 2026-11-21; later fixes (e.g. SPIR-V constant-array merge, GPU PhysX) are documented in the source and README. See [status convention](../../README.md#document-status-convention).
+
+
 Last updated: 2026-11-15 (evening)
 
 > **START HERE:** §21 has the working cube render, §24 the reproducible

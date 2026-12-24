@@ -1,5 +1,8 @@
 # Implementation Plan: CUPTI Blocker Removal & Error 103 Resolution
 
+> **Document status:** HISTORICAL - Implementation plan for the CUPTI stub; the stub is present in the released source. See [status convention](../../README.md#document-status-convention).
+
+
 ## 1. Problem Statement
 
 NVIDIA Isaac Sim 6.0 running on AMD hardware via ZLUDA fails at renderer initialization with:

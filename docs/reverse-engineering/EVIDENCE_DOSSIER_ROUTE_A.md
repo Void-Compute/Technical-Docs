@@ -1,5 +1,8 @@
 # EVIDENCE DOSSIER — Route A (Ghost Engine) Feasibility
 
+> **Document status:** HISTORICAL - Feasibility dossier for the earlier Route A investigation; retained for engineering provenance. See [status convention](../../README.md#document-status-convention).
+
+
 > **Purpose:** Single-document compilation of the hard evidence supporting Route A —
 > running Isaac Sim's viewport on an AMD RX 7800 XT via the shipped `legacy.hydra.dll`
 > engine + the shipped SceneRenderer provider + the Ghost CUDA stack — **written so

@@ -1,5 +1,8 @@
 # VKSPEC Evidence — Backend V constants provenance
 
+> **Document status:** EXPERIMENTAL - Constant-provenance evidence backing the experimental Backend V implementation. See [status convention](../../README.md#document-status-convention).
+
+
 Every Vulkan constant used by `ghost_optix_backend_v.h`, verified against the
 local `vkspec.pdf` (Vulkan 1.4.364, all registered extensions, git 01aaacd9).
 Extraction: `tools/extract_vkspec.py` → `tools/vkconsts.json` (name → value, PDF page).
