@@ -1,0 +1,102 @@
+%%{init: {"flowchart": {"nodeSpacing": 35, "rankSpacing": 55}}}%%
+flowchart TD
+    classDef loaderStyle fill:#2c3e50,stroke:#1a252f,stroke-width:2px,color:#ecf0f1;
+    classDef osStyle fill:#9b59b6,stroke:#7d3c98,stroke-width:2px,color:#fff;
+    classDef injectStyle fill:#e74c3c,stroke:#c0392b,stroke-width:2px,color:#fff;
+    classDef processStyle fill:#34495e,stroke:#2c3e50,stroke-width:2px,color:#ecf0f1;
+    classDef tier1Style fill:#2ecc71,stroke:#27ae60,stroke-width:2px,color:#fff;
+    classDef tier2Style fill:#3498db,stroke:#2980b9,stroke-width:2px,color:#fff;
+    classDef hwStyle fill:#d35400,stroke:#a04000,stroke-width:2px,color:#fff;
+    classDef legendStyle fill:#ecf0f1,stroke:#7f8c8d,stroke-width:1px,color:#2c3e50;
+    classDef headStyle fill:none,stroke:none,color:#2c3e50,font-weight:500,font-size:15px;
+
+    LEGEND["<b>Ghost</b> — run CUDA/OptiX software on AMD GPUs<br/>intercept → translate → execute"]:::legendStyle
+
+    subgraph GhostShell [" "]
+        direction TB
+        H1["1. GHOST SHELL"]:::headStyle
+        LDR["ghostloader.exe"]:::loaderStyle
+        SUSP["Launches Target with<br/><b>CREATE_SUSPENDED</b> flag"]:::loaderStyle
+        RESUME["<b>ResumeThread()</b><br/>Target unfreezes and runs"]:::loaderStyle
+        H1 ~~~ LDR
+        LDR --> SUSP
+    end
+
+    subgraph OSManip [" "]
+        direction LR
+        H2["2. WINDOWS OS MANIPULATION"]:::headStyle
+        CB["Carpet Bombing<br/>DLL Load Order Hijack"]:::osStyle
+        DEPLOY["System32 Deployment<br/>Fake nvidia-smi / Core DLLs"]:::osStyle
+        REG["Registry Overrides<br/>Implicit/Explicit Layers"]:::osStyle
+        PEB["PEB Manipulation<br/>Pre-mapped DLLs in Memory"]:::osStyle
+        H2 ~~~ CB
+    end
+
+    subgraph Routing [" "]
+        direction TB
+        H3["3. INJECTION & ROUTING"]:::headStyle
+        IS_SUSP["Isaac Sim Process<br/><i>STATE: Suspended</i>"]:::processStyle
+        VS["<b>voidshim.dll</b><br/>Master Router / nvcuda"]:::injectStyle
+        IS_RUN["Isaac Sim Process<br/><i>STATE: Running</i>"]:::processStyle
+        H3 ~~~ IS_SUSP
+        IS_SUSP -.->|Frozen| VS
+        VS -->|Setup Complete| RESUME
+        RESUME -->|Unfreezes| IS_RUN
+        IS_RUN -->|Route Calls| VS
+    end
+
+    subgraph Tier1 [" "]
+        direction LR
+        H4["4A. TIER 1: OptiX & Graphics"]:::headStyle
+        T1_1["<b>OptiX API shim</b><br/>intercepts OptiX calls<br/><i>never reaches an NVIDIA driver</i>"]:::tier1Style
+        T1_3["<b>Hardware ray tracing</b><br/>Vulkan ray query on RDNA3<br/><i>fast path ≈ 2 s; shading on HIP</i>"]:::tier1Style
+        T1_2["<b>Software ray tracing</b><br/>compatibility path<br/><i>≈ 438 s</i>"]:::tier1Style
+        T1_4["Forensics<br/>device fault / logs / captures"]:::tier1Style
+        T1_5["OIDN Denoise"]:::tier1Style
+        H4 ~~~ T1_1
+        T1_1 --> T1_3
+        T1_1 --> T1_2
+        T1_1 --> T1_4
+        T1_1 --> T1_5
+    end
+
+    subgraph Tier2 [" "]
+        direction TB
+        H5["4B. TIER 2: Regular CUDA / WARP"]:::headStyle
+        T2_1["Tier 2-1:<br/>Self-Reference / cuDeviceAttributes"]:::tier2Style
+        T2_2["Tier 2-2:<br/>CUDA ↔ Vulkan bridge<br/><i>shared frame buffers</i>"]:::tier2Style
+        T2_3["Tier 2-3:<br/>Upscale (OptiScaler / DLSS)"]:::tier2Style
+        T2_4["Tier 2-4:<br/>Regular ZLUDA Dispatch"]:::tier2Style
+        T2_5["Tier 2-5:<br/>ghost_nop Fallback / cupti Stubs"]:::tier2Style
+        H5 ~~~ T2_1
+        T2_1 --> T2_2
+        T2_2 --> T2_3
+        T2_3 --> T2_4
+        T2_4 --> T2_5
+    end
+
+    subgraph Hardware [" "]
+        direction TB
+        H6["5. HARDWARE EXECUTION"]:::headStyle
+        VK["Vulkan API"]:::hwStyle
+        HIP["HIP / ROCm API"]:::hwStyle
+        AMD["<b>AMD RX 7800 XT</b><br/>RDNA3 Architecture"]:::hwStyle
+        H6 ~~~ VK
+        VK --> AMD
+        HIP --> AMD
+    end
+
+    SUSP -->|Creates| IS_SUSP
+    VS -.->|Injects stubs| OSManip
+    VS -->|OptiX Call?| T1_1
+    VS -->|CUDA/WARP Call?| T2_1
+    T1_3 --> VK
+    T1_2 --> HIP
+    T2_4 --> HIP
+
+    style GhostShell fill:#f8f9fa,stroke:#bdc3c7,stroke-width:2px
+    style OSManip fill:#f4ecf7,stroke:#d2b4de,stroke-width:2px
+    style Routing fill:#fdedec,stroke:#f5b7b1,stroke-width:2px
+    style Tier1 fill:#e9f7ef,stroke:#a9dfbf,stroke-width:2px
+    style Tier2 fill:#eaf2f8,stroke:#aed6f1,stroke-width:2px
+    style Hardware fill:#fdf2e9,stroke:#f5cba7,stroke-width:2px

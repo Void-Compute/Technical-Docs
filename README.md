@@ -1,22 +1,28 @@
 # Technical-Docs
 
-The entire documentation and history of making Omniverse Apps work on AMD.
+The complete documentation and engineering history of making NVIDIA-first software — CUDA, OptiX, RTX, Omniverse / Isaac Sim and Blender Cycles — run on AMD RDNA hardware through **Project Ghost**.
 
-## Documentation Structure
+> **Sanitized for public release.** Local machine paths, usernames and personal data have been replaced with placeholders such as `<GHOST_ROOT>`, `<ISAAC_DIR>`, `<BLENDER_DIR>`, `<TEMP_DIR>` and `<LOG_DIR>`. Technical content is otherwise preserved as written during development.
 
-This repository is organized into the following directories:
+- **Main repository:** [Void-Compute/AMD-Ghost-Enviroment](https://github.com/Void-Compute/AMD-Ghost-Enviroment) (AGPL-3.0)
+- **Community:** [Void Compute Discord](https://discord.gg/HvUPDhJQns)
+- **Dependencies & provenance:** [Void-Compute/ghost-deps](https://github.com/Void-Compute/ghost-deps)
 
-- **`Implementation Plans/`** — The entire documented history of the implemention plans and changes made to ghost
-- **`architecture/`** — Technical architecture and design documents
-- **`reverse-engineering/`** — Reverse engineering analysis and findings
-- **`compatibility/`** — Compatibility information and requirements
-- **`vendor-analysis/`** — Analysis of vendor-specific implementations
-- **`troubleshooting/`** — Troubleshooting guides and solutions
-- **`future-work/`** — Future improvements and planned work
+## Documentation structure
 
-## Getting Started
+- **[`docs/architecture/`](docs/architecture/)** — System architecture (01–04), backend documentation (`BACKEND_H`, `BACKEND_H_COMPLETE`, `BACKEND_S`, `BACKEND_V_IMPLEMENTATION_PLAN`), the full `OPTIX_STATUS` engineering log, `GHOST_OPTIX_FULL_IMPLEMENTATION_PLAN`, CUDA runtime init analysis, CUDA-Vulkan interop reports, and architecture diagrams (`ghost_stack.*`).
+- **[`docs/compatibility/`](docs/compatibility/)** — Environment orchestration (05), Warp compute validation on RDNA (07), Vulkan loader and export analysis, Vulkan specification evidence table.
+- **[`docs/reverse-engineering/`](docs/reverse-engineering/)** — Route A evidence dossier, Hydra renderer plan, MDL materials plan, nrend analysis, Slang compiler recon, OptiX RTX core bridge plan (future use), Ghost Sandbox plan.
+- **[`docs/vendor-analysis/`](docs/vendor-analysis/)** — Vendor plugin and dependency analysis (D3D, Omniverse deps), integrity-check hunt report.
+- **[`docs/troubleshooting/`](docs/troubleshooting/)** — Diagnostics & trace infrastructure (06), developer tools (08).
+- **[`docs/future-work/`](docs/future-work/)** — PXR mode plan, OIDN denoiser bridge plan, viewport execution plan, total-failure contingency plan.
+- **[`docs/Implementation Plan history/`](docs/Implementation%20Plan%20history/)** — Historical implementation plans and reports: CUDA↔Vulkan interop, CUPTI, ZLUDA runtime, CUDA-Vulkan interop bridge report, autonomous session log.
+- **[`docs/investigations/`](docs/investigations/)** — Isaac Sim RTX VRAM investigation (the ~7.6 GB AMDVLK/PAL scratch-ring root cause and its SPIR-V constant-array merge fix) and the Jugend forscht 2027 report outline.
+- **[`docs/tests/`](docs/tests/)** — Backend H test-suite README and the `optix_cube` test README.
+- **[`docs/misc/`](docs/misc/)** — Early AMD Ghost Environment README draft.
 
-Navigate to the relevant documentation folder based on your needs.
+## Notes
 
-## NOTICE
-Extensive internal R&D documentation exists covering the reverse engineering of the NVIDIA driver stack, the OptiX 8.x ABI reconstruction, and the Windows API interception layer. Due to the proprietary and IP-sensitive nature of this work, this documentation is kept in a private repository. Access can be granted under NDA for technical due diligence or in-person review.
+- These documents include reverse-engineering notes and vendor-interface analysis written during development. They are published alongside the source code for transparency and reproducibility.
+- Ghost is an independent research project and is **not affiliated with, endorsed by, or sponsored by** NVIDIA Corporation or Advanced Micro Devices, Inc. CUDA, NVIDIA, GeForce, Omniverse and Isaac Sim are trademarks of NVIDIA Corporation; ROCm, HIP, Radeon and Ryzen are trademarks of Advanced Micro Devices, Inc.
+- Content is licensed under the **GNU Affero General Public License v3.0** (see [`LICENSE`](LICENSE)).

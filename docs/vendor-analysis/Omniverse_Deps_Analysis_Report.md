@@ -1,6 +1,6 @@
 # Omniverse Dependency Deep Dive Report
 
-Written for 143 DLLs in `E:\ghost_project\isaac-sim-standalone-6.0.0-windows-x86_64\extscache\omni.gpu_foundation-0.0.0+6312fa25.wx64.r.cp312\bin\deps`.
+Written for 143 DLLs in `<ISAAC_DIR>\extscache\omni.gpu_foundation-0.0.0+6312fa25.wx64.r.cp312\bin\deps`.
 
 ## 1. Proprietary NVIDIA SDKs (High Crash Risk)
 

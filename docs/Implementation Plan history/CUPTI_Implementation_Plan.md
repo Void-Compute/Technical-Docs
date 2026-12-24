@@ -14,13 +14,13 @@ This error occurs in `omni.rtx` at ~9 seconds into startup, before any rendering
 
 Ghost currently deploys two layers of CUPTI intervention:
 
-1. **LoadLibrary Blocker** (`InstallCuptiBlocker` in [main.rs](file:///E:/ghost_project/src/main.rs#L1728-L1863)): Patches the Import Address Table of every loaded module to intercept `LoadLibraryA`, `LoadLibraryW`, `LoadLibraryExA`, and `LoadLibraryExW`. Any attempt to load a DLL whose filename begins with `cupti` is silently blocked with `ERROR_MOD_NOT_FOUND`.
+1. **LoadLibrary Blocker** (`InstallCuptiBlocker` in [main.rs](file:///<GHOST_ROOT>/src/main.rs#L1728-L1863)): Patches the Import Address Table of every loaded module to intercept `LoadLibraryA`, `LoadLibraryW`, `LoadLibraryExA`, and `LoadLibraryExW`. Any attempt to load a DLL whose filename begins with `cupti` is silently blocked with `ERROR_MOD_NOT_FOUND`.
 
-2. **Export Table Override** (`cuGetExportTable` in [main.rs](file:///E:/ghost_project/src/main.rs#L920-L948)): If a `cuGetExportTable` call originates from a CUPTI module, our hook forcefully returns `CUDA_ERROR_NOT_SUPPORTED` (801) instead of forwarding the query to ZLUDA.
+2. **Export Table Override** (`cuGetExportTable` in [main.rs](file:///<GHOST_ROOT>/src/main.rs#L920-L948)): If a `cuGetExportTable` call originates from a CUPTI module, our hook forcefully returns `CUDA_ERROR_NOT_SUPPORTED` (801) instead of forwarding the query to ZLUDA.
 
 Both interventions were introduced because older ZLUDA versions did not implement the internal CUDA export table GUIDs that CUPTI requires. CUPTI would call into our dummy function table, receive garbage results, and crash the process.
 
-However, as documented in the [CUPTI Reverse Engineering Report](file:///E:/ghost_project/reports/cupti_report.md), the NVIDIA driver performs software integrity validation during CUDA initialization. The CUPTI blocker causes this validation to fail:
+However, as documented in the [CUPTI Reverse Engineering Report](file:///<GHOST_ROOT>/reports/cupti_report.md), the NVIDIA driver performs software integrity validation during CUDA initialization. The CUPTI blocker causes this validation to fail:
 
 > *"If the driver (or nvcuda.dll) attempts to dynamically load cupti64_2025.1.0.dll and it is blocked or missing, the initialization might abort with a security/validity error (Error 103)."*
 
@@ -96,7 +96,7 @@ If the updated ZLUDA now covers the CUPTI-specific GUIDs as well, removing the b
 
 ## 4. Proposed Changes
 
-### [MODIFY] [main.rs](file:///E:/ghost_project/src/main.rs)
+### [MODIFY] [main.rs](file:///<GHOST_ROOT>/src/main.rs)
 
 #### Change 1: Remove the CUPTI LoadLibrary Blocker
 
@@ -162,7 +162,7 @@ cargo build --release
 Confirm that `ghost_cuda_interop.dll` compiles without the CUPTI blocker code.
 
 ### Runtime Verification
-Run the Omniverse launch script and inspect `E:\ghost_project\latest log\Log.txt` for:
+Run the Omniverse launch script and inspect `<GHOST_ROOT>\latest log\Log.txt` for:
 
 | Expected Log Entry | Meaning |
 |--------------------|---------|
