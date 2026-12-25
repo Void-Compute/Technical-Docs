@@ -15,7 +15,7 @@ The complete documentation and engineering history of making NVIDIA-first softwa
 - **[`docs/reverse-engineering/`](docs/reverse-engineering/)** — Route A evidence dossier, Hydra renderer plan, MDL materials plan, nrend analysis, Slang compiler recon, OptiX RTX core bridge plan (future use), Ghost Sandbox plan.
 - **[`docs/vendor-analysis/`](docs/vendor-analysis/)** — Vendor plugin and dependency analysis (D3D, Omniverse deps), integrity-check hunt report.
 - **[`docs/troubleshooting/`](docs/troubleshooting/)** — Diagnostics & trace infrastructure (06), developer tools (08).
-- **[`docs/future-work/`](docs/future-work/)** — PXR mode plan, OIDN denoiser bridge plan, viewport execution plan, total-failure contingency plan.
+- **[`docs/future-work/`](docs/future-work/)** — OptiX 9.x / Isaac Sim 7 (ovrtx) research notes and draft plan, PXR mode plan, OIDN denoiser bridge plan, viewport execution plan, total-failure contingency plan.
 - **[`docs/Implementation Plan history/`](docs/Implementation%20Plan%20history/)** — Historical implementation plans and reports: CUDA↔Vulkan interop, CUPTI, ZLUDA runtime, CUDA-Vulkan interop bridge report.
 - **[`docs/investigations/`](docs/investigations/)** — Isaac Sim RTX VRAM investigation (the ~7.6 GB AMDVLK/PAL scratch-ring root cause and its SPIR-V constant-array merge fix).
 - **[`docs/tests/`](docs/tests/)** — Backend H test-suite README and the `optix_cube` test README.
