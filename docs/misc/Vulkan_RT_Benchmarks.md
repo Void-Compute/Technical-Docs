@@ -27,7 +27,7 @@ Score / FPS as shown in the hierarchy. "RADV" = Linux Mesa RADV; otherwise Windo
 | 18 | Radeon RX 9070 | RDNA 4 | 41,949 | 251.2 | Linux (RADV GFX1201) | 1.36× | 1.64× |
 | 19 | Radeon RX 7900 XT | RDNA 3 | 41,853 | 250.6 | Windows | 1.36× | 1.63× |
 | 21 | Radeon RX 7900 XT | RDNA 3 | 41,245 | 247.0 | Linux (RADV NAVI31) | 1.34× | 1.61× |
-| 22 | [AMD/ATI] Device 7550 (rev c0) | RDNA 4? | 40,447 | 242.2 | Linux | 1.31× | 1.58× |
+| 22 | Radeon RX 9070 / RX 9070 XT ("Device 7550", Navi 48) | RDNA 4 | 40,447 | 242.2 | Linux | 1.31× | 1.58× |
 | 31 | Radeon RX 6950 XT | RDNA 2 | 37,116 | 222.2 | Windows | 1.21× | 1.45× |
 | 33 | Radeon RX 9070 | RDNA 4 | 36,717 | 219.8 | Windows | 1.19× | 1.43× |
 | 34 | Radeon AI PRO R9700 | RDNA 4 | 36,397 | 217.9 | Linux (RADV GFX1201) | 1.18× | 1.42× |
