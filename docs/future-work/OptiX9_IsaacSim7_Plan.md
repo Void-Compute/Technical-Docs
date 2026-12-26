@@ -166,6 +166,21 @@ AMD has two provisional Vulkan extensions that map onto OptiX 9 cluster concepts
 3. **RT-MLAS path (RDNA 4 only, optional):** when `VK_AMDX_multi_level_acceleration_structure` is present, represent hierarchical instance reuse (Cluster GAS instances inside Cluster GAS / reusable assemblies) as MDLAS levels instead of flattening the instance graph.
 4. **RDNA 2 (and any driver without the extension):** plain flattened BLAS + host template cache; feature-complete semantics, just without the memory/rebuild bonus. Still keeps RDNA 2 in the supported matrix.
 
+**DGF1 limits vs OptiX CLAS (confirmed against the Vulkan specification):**
+
+| Limit | OptiX 9 CLAS (9.0 guide) | `VK_AMDX_dense_geometry_format` DGF1 block |
+|---|---:|---:|
+| Max triangles per cluster / block | **256** | **64** (`num_triangles` is a 6-bit field, 1–64) |
+| Max vertices per cluster / block | **256** | **64** (`num_vertices` is a 6-bit field, 1–64) |
+| Block / structure size | CLAS object | 128 bytes per block (`VK_COMPRESSED_TRIANGLE_FORMAT_DGF1_BYTE_STRIDE_AMDX`) |
+| Geometry index | per CLAS / per triangle SBT index | 9-bit constant mode, or palette of up to 32 × 25-bit (24-bit geomID + opaque flag) |
+| Primitive index | 32-bit | 29-bit `prim_id_base` + triangle index in block |
+| Opacity micromaps | OMM per CLAS | max 7 OMM descriptors per block |
+| Vertex data | full-precision float3 | 24-bit signed anchor + 1–16-bit offsets per axis + power-of-2 exponent (lossy quantisation) |
+| Topology | triangle list | generalised strip (RESTART / EDGE1 / EDGE2 / BACKTRACK), 3–6-bit index entries |
+
+So DGF is **64×64, not 256×256**: an OptiX CLAS at the 256 tri / 256 vert limit has to be split into up to 4+ DGF blocks (and vertices reordered/quantised by an SAH-aware encoder). Ghost's CLAS→DGF path must therefore keep its own primitive→cluster sidecar across split blocks and accept the quantisation precision loss for large triangles (spec's own workarounds: coarser factor, subdivide triangles, or fall back to uncompressed geometry for problematic assets).
+
 ### 3.2 Feature-by-feature emulation strategy
 
 | OptiX 9.x feature | Host side | Device / traversal side | RDNA notes |
