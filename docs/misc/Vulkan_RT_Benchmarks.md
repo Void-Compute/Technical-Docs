@@ -36,7 +36,6 @@ Score / FPS as shown in the hierarchy. "RADV" = Linux Mesa RADV; otherwise Windo
 | 40 | Radeon RX 6800 XT | RDNA 2 | 32,741 | 196.0 | Windows | 1.06× | 1.28× |
 | 42 | Radeon RX 7800 XT | RDNA 3 | 31,780 | 190.3 | Linux (RADV NAVI32) | 1.03× | 1.24× |
 | 43 | Radeon RX 6900 XT | RDNA 2 | 31,596 | 189.2 | Linux (RADV NAVI21) | 1.03× | 1.23× |
-| 44 | [AMD/ATI] Device 13c0 (rev c1) | RDNA 3 (iGPU?) | 31,572 | 189.0 | Linux | 1.03× | 1.23× |
 | 47 | Radeon RX 7800 XT | RDNA 3 | 29,394 | 176.0 | Linux | 0.96× | 1.15× |
 | 48 | Radeon RX 7900 GRE | RDNA 3 | 29,070 | 174.1 | Linux | 0.95× | 1.14× |
 | 49 | Radeon RX 7900 GRE | RDNA 3 | 28,442 | 170.3 | Windows | 0.92× | 1.11× |
@@ -52,7 +51,7 @@ Score / FPS as shown in the hierarchy. "RADV" = Linux Mesa RADV; otherwise Windo
 | 74 | Radeon RX 6700 XT | RDNA 2 | 20,132 | 120.5 | Linux (RADV NAVI22) | 0.65× | 0.79× |
 | 75 | Radeon RX 9060 XT | RDNA 4 | 20,089 | 120.3 | Windows | 0.65× | 0.78× |
 
-Excluded as clearly invalid/ambiguous iGPU or engineering-device submissions: `Raphael (rev c5/cb/c2/c1/c7)` (Ryzen 7000 iGPU, 2 CU) shown at 34k–50k, `Phoenix1/3` (Ryzen 7000/8000 iGPU), `Radeon Graphics` entries — they appear at levels no 2-CU iGPU can reach and contradict every other source.
+Excluded as clearly invalid/ambiguous iGPU or engineering-device submissions: `Raphael (rev c5/cb/c2/c1/c7)` (Ryzen 7000 iGPU, 2 CU) shown at 34k–50k, `Phoenix1/3` (Ryzen 7000/8000 iGPU), `Device 13c0` (Radeon 610M, RDNA 2-based 2-CU iGPU in Ryzen 7000 "Raphael" / Ryzen 9000 "Granite Ridge" desktop CPUs) shown at 31,572, and `Radeon Graphics` entries — they appear at levels no 2-CU iGPU can reach and contradict every other source.
 
 ### NVIDIA
 
