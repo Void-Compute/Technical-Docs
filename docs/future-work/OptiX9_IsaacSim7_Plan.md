@@ -89,6 +89,42 @@ Static-only inspection of the published Windows wheels on the Intel laptop (noth
 
 **Takeaway for Ghost:** the RTX renderer still needs the Vulkan RT layer translation from §3/§4 (Vulkan KHR RT + `VK_NV_*` bits) — not OptiX. OptiX 9.x work applies to the OptiX denoiser slot, the `newton_optix` renderer, and (if NuRec assets are used) the `nrend.dll` NuRec renderer.
 
+### 1.7 newton_optix — what it actually is (Isaac Lab 3.1.0 / Newton 1.9.0, static analysis 2026-12-27)
+
+Static inspection of the published PyPI wheels (`isaaclab==3.1.0`, `newton==1.9.0`, `warp-optix==0.3.3`, `pyoptix==9.1.2`; latest `warp-optix==0.4.0` / `pyoptix==9.1.5` also checked) — nothing installed or executed.
+
+**It is not a separate renderer binary or wheel.** `newton_optix` is Isaac Lab's renderer type that selects Newton's own `SensorCamera(..., backend="optix")` / `RenderContext(backend="optix")`. The OptiX engine is **`warp-optix` + `pyoptix` (OptiX 9.1.0, ABI 118)**.
+
+**Dependency chain**
+
+- `isaaclab[optix]` → `newton[optix]` (base pin `newton==1.9.0`) → Newton's `optix` extra → `warp-optix~=0.3.2` (resolves **0.3.3**) → **`pyoptix==9.1.2`** (Python 3.12; win_amd64 / Linux x86_64 / aarch64; built against `NVIDIA/optix-dev` tag **v9.1.0**, `OPTIX_VERSION 90100`).
+- `warp-optix 0.3.3` bundles OptiX 9.1.0 headers (`optix.h` `OPTIX_VERSION 90100`; `optix_function_table.h` `OPTIX_ABI_VERSION 118`) and `warp_optix_builtins.h`; ships `_ext.cp312-win_amd64.pyd` (supplemental binding: missing OptiX 9.1 enums/ops, module-compile-metadata sync) and `_dlss.cp312-win_amd64.pyd` (DLSS RR bindings, separate extension).
+- `pyoptix 9.1.2` = `optix/_optix.cp312-win_amd64.pyd` (nanobind, 0.44 MB). Import runs `cudaFree(0)` + `optixInit()` → loads `nvoptix.dll` → `optixQueryFunctionTable(OPTIX_ABI_VERSION=118, 0, 0, 0, &table, sizeof table)`. Error string `Unsupported ABI version` matches the pre-R590 `ImportError: Unsupported ABI version` in Isaac Lab docs.
+- Latest `warp-optix 0.4.0` requires `pyoptix==9.1.5` (same OptiX 9.1.0 / ABI 118); Isaac Lab 3.1's `warp-optix~=0.3.2` pin selects 0.3.3 + 9.1.2.
+
+**What Isaac Lab adds on top**
+
+- `isaaclab_newton/renderers/newton_warp_renderer_cfg.py`: `class NewtonOptixRendererCfg(NewtonWarpRendererCfg)` only sets `renderer_type = "newton_optix"`; inherits every setting (`enable_textures`, `enable_shadows`, `enable_ambient_lighting`, `enable_backface_culling`, `max_distance`, depth clipping, segmentations, tiled 8×8, `kernel_block_dim=64`, …).
+- `NewtonWarpRenderer`: `is_graphable = False`; creates `SensorCamera(..., backend="optix")`; per-frame `render()` calls `backend.refit_optix(timestamp)` then launches the render kernel (the `wp.ScopedCapture`/CUDA-graph path is only used for `newton_warp`). `scene_data_provider.py` maps `"newton_optix": (False, True)` (no USD stage, needs Newton model).
+- Outputs/settings match Newton Warp: RGB/RGBA/RGB_HDR, albedo, depth, distance_to_camera, distance_to_image_plane, normals, semantic/instance segmentation. No particles, deformable surfaces, Gaussian splats or shape variants; default render order `TILED`.
+- Isaac Lab v3.1.0 release notes: 64×64 RGB throughput vs Newton Warp — Franka cabinet 7.3×, Unitree G1 on terrain 7.9×, Kuka-Allegro lift 10× (headline "up to 14×"); rigid-body only. Docs: "OptiX 9.1 needs an NVIDIA driver of the 590 series or newer: with an older driver, importing it fails with `ImportError: Unsupported ABI version`."
+
+**How Newton drives OptiX**
+
+- **Acceleration structures** (`newton/_src/geometry/optix.py`): one instance AS over all worlds (`wo.Accel([wo.instances(...)])`), worlds packed into cells (half-width `extent`, spacing `3.5 * extent`), out-of-cell shapes masked out; meshes → `wo.triangles(...)` AS (`compact=True`), boxes → unit-cube triangle AS, spheres/capsules/cylinders/cones → `wo.aabbs(...)` custom-primitive AS; planes are intersected analytically in-kernel. `bvh_build_shapes(state, backend="optix")` once, `bvh_refit_shapes(...)` per step on the host; no shape variants/Gaussians; shape count < 2^24.
+- **Pipelines:** the camera kernel is the raygen program: `wo.Pipeline(kernel, sbt=wo.SbtLayout(hit_groups={"triangles": wo.HitGroup(), "primitives": wo.HitGroup(intersection=intersect)}), max_registers=80, graph_flags=ALLOW_SINGLE_LEVEL_INSTANCING)`. `intersect` is a Warp kernel compiled as an OptiX custom intersection program (`wp.optix_get_instance_id`, `wp.optix_get_object_ray_origin/direction`, `wp.optix_get_ray_tmin`, `wp.optix_report_intersection`).
+- **Compile/launch** (`warp_optix/_src/pipeline.py`, `addon.py`, `context.py`): Warp compiles each slot to PTX via `wp.compile_aot_module(..., use_ptx=True)` with include dirs for `warp_optix_builtins.h` + bundled OptiX 9.1 headers → pyoptix `moduleCreate` (`optixModuleCreate`) → `builtinISModuleGet` (triangle IS) → `programGroupCreate` → `pipelineCreate` → stack sizes → SBT → `native.launch` (`optixLaunch`) on the current Warp CUDA context. Device context: `optixDeviceContextCreate` with log callback/validation options. `warp-optix` rejects any launch during CUDA graph capture.
+- **Traversal:** `wo.accel_query_ray()` / `accel_query_ray_anyhit()` (`warp_optix/_src/rays.py`) call `wp.optix_traverse(...)` → OptiX 9.1 **`optixTraverse`**, then read the **hit object**: `optixHitObjectIsHit`, `optixHitObjectGetRayTmax`, `optixHitObjectGetHitKind` (+ `optixGetPrimitiveTypeFromHitKind`), `optixHitObjectGetTriangleBarycentrics`, `optixHitObjectGetAttribute`, `optixHitObjectGetInstanceId`, `optixHitObjectGetPrimitiveIndex`, `optixHitObjectGetClusterId`. Newton's `render_optix.py` closest-hit/first-hit functions are ordinary Warp `@wp.func`s run in the raygen kernel after the query — no OptiX closest-hit/any-hit/miss SBT programs are used.
+- **Not used by Newton** (available in `warp-optix` only): path tracer/denoiser, DLSS RR (`_dlss`), OptiX 9.1 cluster acceleration structures (`wo.ClusterAccel`, `optixClusterAccel*`), `optixCoopVec*` builtins, motion blur, OptiX closest-hit/any-hit/miss programs.
+
+**Implications for Ghost**
+
+- **ABI 118 at import time is mandatory**: `import optix` / `import warp_optix` calls `optixQueryFunctionTable(118, 0, 0, 0, &table, 480)`; the current "ABI-87 layout for every abiId ≥ 87" fails/mis-dispatches immediately. Phase 1 per-ABI tables are a hard prerequisite for `newton_optix`.
+- **OptiX 9.1 device intrinsics are mandatory**: `optixTraverse` + `optixHitObject*` getters (move from "optional Phase 4" to required for `newton_optix`), plus `optixGetInstanceId`, `optixGetObjectRayOrigin/Direction`, `optixGetRayTmin`, `optixReportIntersection`, `optixGetPrimitiveTypeFromHitKind`.
+- **Host API**: `optixInit`/`optixQueryFunctionTable`, `optixDeviceContextCreate`, `optixModuleCreate` (PTX), `optixBuiltinISModuleGet`, `optixProgramGroupCreate`, `optixPipelineCreate`, stack sizes, SBT, `optixAccelComputeMemoryUsage`/`optixAccelBuild` (triangles/AABBs/instances, compact + refit/update), `optixLaunch`; custom intersection programs are required for the analytic primitives.
+- **No CUDA graphs**: `newton_optix` does host-side refits and refuses graph capture, so the `hipGraphInstantiateFlagAutoFreeOnLaunch` issue (§10.1) does not affect it (it affects `newton_warp`/Warp graph-captured paths).
+- OptiX clusters/coopvec/DLSS-RR are not exercised by `newton_optix` (they remain `warp-optix` path-tracer extras).
+
 ---
 
 ## 2. OptiX 9.x: what changed at the API/ABI level
@@ -307,7 +343,7 @@ Deliverable check: cluster semantics (CLAS/Cluster GAS/templates/`optixGetCluste
 
 - **ovrtx minimal example** (Python, `RtxConfig`), then `MinimalRendering` → `RealTimePathTracing` → `PathTracing`; camera outputs; lidar/radar sensors.
 - **Isaac Sim 7 libraries** alpha: physics-only smoke first (no renderer), then `full.rtx` rendering; check `isaacsim-common` CUDA access path.
-- **Isaac Lab**: `renderer=ovrtx` and `renderer=newton_optix` (the latter known to need OptiX 9.1).
+- **Isaac Lab**: `renderer=ovrtx` and `renderer=newton_optix` (the latter needs OptiX 9.1 / ABI 118 via `warp-optix` + `pyoptix` — see §1.7).
 - **Hardware matrix:**
   - RX 7800 XT (RDNA 3, gfx1101) — primary Windows box.
   - RX 9000 / RDNA 4 (gfx120x) — primary performance target for clusters.
@@ -418,7 +454,7 @@ Concrete runtime fixes and workarounds needed while upstream issues are open. Ad
 
 ### 10.1 Newton / Warp graph replay on Windows ROCm: `hipGraphInstantiateFlagAutoFreeOnLaunch`
 
-**Status:** Open upstream (Windows-only host stall; alloc-node crash/free bugs when the graph holds stream-ordered allocations). Relevant to Phase 5 (`renderer=newton_optix`, Isaac Lab / Newton workflows through Warp, directly or via Ghost).
+**Status:** Open upstream (Windows-only host stall; alloc-node crash/free bugs when the graph holds stream-ordered allocations). Relevant to Phase 5 (Isaac Lab / Newton workflows through Warp and `newton_warp`, directly or via Ghost). Note: `newton_optix` does not record CUDA graphs (§1.7), so it is not affected by this; the graph-captured Warp paths are.
 
 **Field observation (current, RX 7800 XT, Windows ROCm 10.2):** the Newton Warp backend under Ghost currently runs at about **4 fps (~250 ms per frame)**. Suspected cause: this `AutoFreeOnLaunch` path — in particular the per-MemAlloc-node teardown once the captured graph contains **4-digit numbers of MemAlloc nodes** (Warp's default mempool allocator turns `wp.array` allocations inside `wp.ScopedCapture` into graph MemAlloc nodes; a four-digit node count was observed during capture, before physics playback starts). Arithmetic: 250 ms ÷ 1,000–9,000 nodes ≈ 28–250 µs per node, the same order as a blocking `VirtualMapCommand` enqueue + `awaitCompletion()` per alloc node in `ReleaseCachedMapping`, plus per-node remap and pool cleanup (details below). Not yet confirmed as the sole cause — pending: paired vs unpaired MemAlloc/MemFree node counts, host time inside `wp.capture_launch` vs GPU step time, and an eager (no-graph) A/B run.
 
