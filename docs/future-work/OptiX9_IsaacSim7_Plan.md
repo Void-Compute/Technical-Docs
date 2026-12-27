@@ -2,8 +2,8 @@
 
 > **Document status:** PLANNED - Research notes and draft implementation plan for OptiX 9.x support in Ghost; not implemented. See [status convention](../../README.md#document-status-convention).
 
-**Date:** 2026-12-25
-**Scope:** What changed between Isaac Sim 6.x and 7.0, what OptiX 9.x adds at the ABI/API level, how ovrtx differs from the former Kit layers, a review of the current OptiX backends for error-proofing, an assessment of a direct PTX → SPIR-V path, and a phased plan to add OptiX 9.x support to Ghost across RDNA 2 (best-effort), RDNA 3, RDNA 3.5 and RDNA 4.
+**Date:** 2026-12-25 · **Updated:** 2026-12-27
+**Scope:** What changed between Isaac Sim 6.x and 7.0, what OptiX 9.x adds at the ABI/API level, how ovrtx differs from the former Kit layers, a review of the current OptiX backends for error-proofing, an assessment of a direct PTX → SPIR-V path, a phased plan to add OptiX 9.x support to Ghost across RDNA 2 (best-effort), RDNA 3, RDNA 3.5 and RDNA 4, and a runtime fixes backlog (Newton/Warp graph replay on Windows ROCm).
 
 ---
 
@@ -391,7 +391,56 @@ ABI-table unit tests per ABI (87/93/105/118) asserting slot-name order; get-prop
 
 ---
 
-## 10. References
+## 10. Fixes backlog — runtime workarounds
+
+Concrete runtime fixes and workarounds needed while upstream issues are open. Add confirmed items here rather than burying them in the phases.
+
+### 10.1 Newton / Warp graph replay on Windows ROCm: `hipGraphInstantiateFlagAutoFreeOnLaunch`
+
+**Status:** Open upstream (Windows-only host stall; alloc-node crash/free bugs when the graph holds stream-ordered allocations). Relevant to Phase 5 (`renderer=newton_optix`, Isaac Lab / Newton workflows through Warp, directly or via Ghost).
+
+**Why it matters here.** Newton captures simulation frames with Warp (`wp.ScopedCapture` / `wp.capture_launch`), and Warp does **not** allocate with plain `cuMemAlloc` / `cudaMalloc`: it allocates through the CUDA stream-ordered memory-pool family (`cuMemAllocAsync`, `cuMemFreeAsync`, `cuMemAllocFromPoolAsync`, `cuMemPool*`), i.e. the HIP mempool family on ROCm 10.2 / HIP 7.17. Ghost already wires that family (see `Source Code/main.rs` lines 1561, 4937, 4945-5087; the comment at 1560-1562 notes that HIP 7.17 implements these on Windows and that `hipMallocAsync()` is legal on a capturing stream — "HIP turns it into a graph memory node"). Warp 1.17 records graph mem-alloc/mem-free nodes for those pool allocations (`main.rs` lines 5088-5094, 5188-5194).
+
+Warp instantiates **every** captured graph with `cudaGraphInstantiateFlagAutoFreeOnLaunch` (`warp/native/warp.cu`, `wp_cuda_graph_create_exec`, flag value `1` in both CUDA and HIP; APIC loaded graphs use `0` in `apic.cu`). In the HIP build that is `hipGraphInstantiateWithFlags(..., hipGraphInstantiateFlagAutoFreeOnLaunch)`. Because Warp captures mempool allocations as MemAlloc nodes whenever arrays are created inside the capture, Newton graphs can carry unfreed graph allocations — so the flag is actually exercised, not theoretical. PyTorch's `CUDAGraph` also always sets this flag (`aten/src/ATen/cuda/CUDAGraph.cpp`), so `torch.cuda.CUDAGraph.replay()` on Windows ROCm is affected too.
+
+**What ROCm 10.2 does on Windows.** Windows defaults to the PAL backend and `AMD_DIRECT_DISPATCH` defaults to `IS_LINUX` (`flags.hpp`), kept off for PAL (`device.cpp`), so `ihipGraphInstantiate` selects `GraphExecClassic` (`hip_graph.cpp`). On every `hipGraphLaunch` of a graph with the flag set and at least one node (`projects/clr/hipamd/src/hip_graph_internal.cpp`, `GraphExecClassic::Run`), the calling thread:
+
+1. calls `ReleaseCachedMapping` for every MemAlloc node,
+2. calls `parentGraph->FreeAllMemory(launch_stream)` → `MemoryPool::FreeAllMemory` walks the **device-wide** graph memory pool's `busy_heap_` and frees every busy allocation, including allocations owned by other graph execs,
+3. resets `parentGraph->memalloc_nodes_ = 0`,
+4. if `!AMD_DIRECT_DISPATCH`, calls `launch_stream->finish()` → `HostQueue::finish` blocks until all previously queued work on the launch stream has drained.
+
+The block is gated only on the flag and a non-empty graph, not on the graph actually having allocation nodes. Linux forces `AMD_DIRECT_DISPATCH = true` after successful ROCr init and skips the final `finish()`, so this is effectively Windows-only.
+
+**Consequences (Windows ROCm 10.2; still present in 10.3/10.4 nightlies and `develop`):**
+
+- **Performance:** every graph replay waits for the launch stream to drain before the next launch is enqueued, so Newton's step loop / RL loop becomes host-synchronous with the GPU (no launch-ahead), even for graphs with no allocation nodes. Upstream repro (`ROCm/rocm-systems#18189`): 4 launches ≈ 13 ms host with the flag vs ≈ 0.02 ms without (≈5 ms of GPU work per kernel); PyTorch `CUDAGraph` per-block replay showed 190 ms host for 195 ms GPU vs ~60 ms host eager. The kernels themselves are not slower.
+- **Correctness (when the graph holds MemAlloc nodes, as Warp-mempool captures do):**
+  - `FreeAllMemory` frees other graphs' allocations from the device pool → `hipErrorInvalidValue` / GPU page fault in multi-graph workloads (e.g. separate reset and step graphs, multiple solvers/envs) (`#18696`, open PR).
+  - Back-to-back relaunch while the previous launch is still running races the calling thread against the runtime worker thread → access violation in `amdhip64_7.dll` or `hipErrorInvalidValue` (`#16265`, open).
+  - `hipFreeAsync` of graph-allocated memory followed by an AutoFree graph launch hangs on Windows (`#18659`, open).
+  - In-graph free followed by an unfreed allocation segfaults on the second launch (Linux too) (`#17802`, open).
+
+**Ghost status today (`main@747e595`).** No mitigation:
+
+- Ghost does not define `cuGraphInstantiate*`, `cuGraphCreate` or `cuGraphLaunch`; those ZLUDA `cu*` exports are PE-forwarded to `nvcuda_zluda.dll` (and `cuGetProcAddress` falls through to ZLUDA for anything not overridden — `Source Code/main.rs` 522-556, 5904-5942, 6234). ZLUDA's `graph::instantiate_with_flags` calls `hipGraphInstantiateWithFlags(graph_exec, graph, flags)` unchanged (`zluda/src/impl/graph.rs`; same pass-through for `cuGraphInstantiateWithParams` in the local patch series), and `cuGraphLaunch` → `hipGraphLaunch`.
+- Ghost's direct HIP overrides for the Warp 1.17 capture helpers (`cuGraphAddMemFreeNode`, `cuStreamUpdateCaptureDependencies`, `cuGraphNodeGetDependentNodes`, `cuGraphNodeGetType`, `cuGraphMemAllocNodeGetParams`, `cuGraphUpload`, etc. — `main.rs` 5088-5208) exist so capture reaches step one, but none filter instantiate flags. `cuGraphUpload` → `hipGraphUpload`; the stall is reached through ZLUDA's `cuGraphLaunch` forwarder.
+- The generated cudart shim (`ghost_cudart.cpp`, `main.rs` 13563-14955) only stubs `cudaGraphCreate` / `cudaGraphInstantiate` / `cudaGraphLaunch` (801) and `cudaGraphDestroy` / `cudaGraphExecDestroy` (0); it does not export `cudaGraphInstantiateWithFlags`. Warp links `cudart_static` by default (`warp/CMakeLists.txt`), so its runtime calls resolve through the driver-API path above.
+- Ghost sets `HSA_OVERRIDE_GFX_VERSION`, `HIP_VISIBLE_DEVICES`, `HSA_ENABLE_SDMA`, but never `AMD_DIRECT_DISPATCH` / `GPU_ENABLE_PAL` (`main.rs` 15251-15257).
+
+**Upstream tracker (checked 2026-12-27):** `#18189` (host block per launch) open; `#16265` (relaunch crash) open; `#17802` (in-graph free segfault) open; `#18659` (hang after `hipFreeAsync` of graph memory) open; PRs `#16466` and `#18696` open — both keep `finish()` (PR `#16466`: "This change adds no new host wait"; graphs with no alloc nodes still hit `finish()` per `#18189` / `#18696` review); PR `#14563` merged (caches the MemAlloc node list, removing only the per-launch full-topology scan). `develop` still contains the `FreeAllMemory` + `finish()` block.
+
+**Fixes / workarounds to implement:**
+
+1. **Ghost nvcuda wrapper: implement `cuGraphInstantiateWithFlags` (plus `cuGraphInstantiateWithParams`, `cuGraphInstantiate`, `_v2`) and route them in `ghost_route_proc_address`.** At instantiate time enumerate the graph with `hipGraphGetNodes` + `hipGraphNodeGetType` (available from `amdhip64_7.dll`; already declared in the cudart shim, `main.rs` 1586 / 1599). If the graph has **no** `hipGraphNodeTypeMemAlloc` nodes, clear bit `0x1` (`CU_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH` / `hipGraphInstantiateFlagAutoFreeOnLaunch`) before calling `hipGraphInstantiateWithFlags`: with zero alloc nodes the repeat-launch counter (`GetMemAllocNodeCount()`) never rises above 0, so relaunch stays valid and both `FreeAllMemory` and `finish()` are bypassed. If MemAlloc nodes exist, keep the flag (clearing it makes the second launch fail with `hipErrorInvalidValue` unless every alloc has a matching free node) and log a warning — do not silently drop it.
+2. **Prefer alloc-free captures for Newton.** Capture kernels only: pre-allocate state, contacts, solver scratch and controls before `wp.ScopedCapture`, update arrays in place, run one eager warm-up frame first (Newton's documented graph pattern, `newton/docs/guide/performance.rst`). Then rule 1 strips the flag safely and replay returns to asynchronous launch. If Warp mempool capture allocates inside the capture, expect MemAlloc nodes and the unfixed Windows path.
+3. **For graphs that must keep AutoFree:** serialize / avoid concurrent AutoFree graphs on Windows; synchronize after `hipFreeAsync` of graph-allocated memory before launching another AutoFree graph (Warp's ROCm workaround for `#18659`); do not destroy graphs or free graph allocations while other AutoFree graphs are launching. Track PRs `#16466` and `#18696`, but neither removes the per-launch `finish()`.
+4. **Do not rely on `AMD_DIRECT_DISPATCH=1`.** It skips the `finish()` branch, but the source states PAL cannot support direct dispatch unless forced and forcing it on Windows is untested/unstable — experiment only. `hipStreamSynchronize` before launch is only the `#16265` crash workaround and does not restore async replay.
+5. **Tests to add with the Ghost hook:** trace/regression that an alloc-free captured graph (`wp.ScopedCapture` + `wp.capture_launch` loop) instantiates with the flag cleared and `cuGraphLaunch` returns in microseconds while GPU work is outstanding; a graph with a captured mempool allocation keeps the flag; a multi-graph (reset + step) stress run on Windows ROCm 10.2 for the `#18696` cross-graph free fault; version-drift check for the `cuGraphInstantiate*` wrappers across ROCm/ZLUDA updates.
+
+---
+
+## 11. References
 
 - Isaac Sim 7.0.0a2 docs: https://docs.isaacsim.omniverse.nvidia.com/7.0.0a2/index.html (about, libraries, installation, roadmap, migration audit)
 - Isaac Sim requirements: https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html
