@@ -2,8 +2,8 @@
 
 > **Document status:** PLANNED - Research notes and draft implementation plan for OptiX 9.x support in Ghost; not implemented. See [status convention](../../README.md#document-status-convention).
 
-**Date:** 2026-12-25 · **Updated:** 2026-12-27
-**Scope:** What changed between Isaac Sim 6.x and 7.0, what OptiX 9.x adds at the ABI/API level, how ovrtx differs from the former Kit layers, a review of the current OptiX backends for error-proofing, an assessment of a direct PTX → SPIR-V path, a phased plan to add OptiX 9.x support to Ghost across RDNA 2 (best-effort), RDNA 3, RDNA 3.5 and RDNA 4, and a runtime fixes backlog (Newton/Warp graph replay on Windows ROCm).
+**Date:** 2026-12-25 · **Updated:** 2026-12-28
+**Scope:** What changed between Isaac Sim 6.x and 7.0, what OptiX 9.x adds at the ABI/API level, how ovrtx differs from the former Kit layers, a review of the current OptiX backends for error-proofing, an assessment of a direct PTX → SPIR-V path, a phased plan to add OptiX 9.x support to Ghost across RDNA 2 (best-effort), RDNA 3, RDNA 3.5 and RDNA 4, and a runtime fixes backlog (Newton/Warp graph replay on Windows ROCm, `GHOST_TRACE` hot-path and correctness fixes, live monitoring dashboard).
 
 ---
 
@@ -363,6 +363,7 @@ Deliverable check: cluster semantics (CLAS/Cluster GAS/templates/`optixGetCluste
 - **CUDA runtime version:** determine which `cudart` and `nvcuda` ABI the ovrtx wheels expect (could be CUDA 13); adjust cudart shim / version-return values.
 - **Linux port:** official Ghost Linux work (mid-January) should target RADV + the same ABI-118 table; `nekomario28/isaac-radeon-bridge` covers Hydra/Storm rendering on Linux meanwhile.
 - **Registry/cleanup:** nothing new expected; verify ovrtx checks (telemetry opt-out, build-info JSON) are non-blocking.
+- **Telemetry/tracing hot path:** fix `_ghost_trace_fast_internal` overhead and correctness bugs before live Isaac Sim / PhysX / Warp sessions and demos (§10.2); add the optional 10 Hz live ANSI monitoring dashboard (§10.3).
 
 ---
 
@@ -503,6 +504,43 @@ The block is gated only on the flag and a non-empty graph, not on the graph actu
 4. **For graphs that must keep AutoFree (unpaired allocations):** serialize / avoid concurrent AutoFree graphs on Windows; synchronize after `hipFreeAsync` of graph-allocated memory before launching another AutoFree graph (Warp's ROCm workaround for `#18659`); do not destroy graphs or free graph allocations while other AutoFree graphs are launching. Track PRs `#16466` and `#18696`, but neither removes the per-launch `finish()`.
 5. **Do not rely on `AMD_DIRECT_DISPATCH=1`.** It skips the `finish()` branch, but the source states PAL cannot support direct dispatch unless forced and forcing it on Windows is untested/unstable — experiment only. `hipStreamSynchronize` before launch without clearing the flag is only the `#16265` crash workaround and does not remove the O(N) `ReleaseCachedMapping` / `FreeAllMemory` work.
 6. **Tests to add with the Ghost hooks:** trace/regression that an alloc-free captured graph (`wp.ScopedCapture` + `wp.capture_launch` loop) instantiates with the flag cleared and `cuGraphLaunch` returns in microseconds while GPU work is outstanding; a captured-temporaries graph (paired allocs) uses tier 2 and host time per `cuGraphLaunch` drops from O(N) blocking awaits to one sync; a graph with an unpaired mempool allocation keeps the flag; a multi-graph (reset + step) stress run on Windows ROCm 10.2 for the `#18696` cross-graph free fault; version-drift check for the `cuGraphInstantiate*` / `cuGraphLaunch*` wrappers across ROCm/ZLUDA updates.
+
+### 10.2 `GHOST_TRACE` tracer - hot-path overhead and correctness bugs (Isaac Sim / PhysX / Warp)
+
+**Status:** Reported from a code review of `_ghost_trace_fast_internal` (2026-12-28); verify line/symbol references against the current tracer source before patching. Relevant to Phase 5 (Isaac Sim / PhysX / Warp sessions with the tracer compiled in), long-running sessions, and live demos.
+
+**A. Why `GHOST_TRACE=0` is still far slower than sub-microsecond**
+
+Even with tracing disabled, every call through `_ghost_trace_fast_internal` currently executes all four of these:
+
+1. **Formatting before the guard:** `FormatTimestamp` + indent + `_snprintf_s(line[512], ...)` run before `if (g_TraceEnabled || is_failure)`. A full timestamped 512-byte log line is formatted on every happy-path call and discarded.
+2. **Loader calls per call:** `GetCallerModule(ret_addr)` calls `GetModuleHandleExA` + `GetModuleFileNameA` on every call, hitting the Windows module list / loader synchronization under the hood; brutally expensive under multithreaded PhysX/Warp. Fix: small fixed-size `ret_addr` → caller string cache, or resolve the caller only when `g_TraceEnabled || is_failure`.
+3. **Global lock per call:** `RecordCallerDllCall` takes a global `CRITICAL_SECTION g_CallerLock` and performs linear `_stricmp`/`strcmp` scans over `g_CallerDlls[64]` and `funcs[128]` on every call - a global hot-path mutex inside the tracer.
+4. **With `GHOST_TRACE=1`:** `setvbuf(..., _IONBF, 0)` (one unbuffered OS write syscall per line) plus `fprintf(stderr, ...)` on every call will tank FPS immediately during a live demo.
+
+**B. Three real correctness bugs**
+
+1. **Silent first-failure loss after call #131,072.** `g_FirstFailureIdx` stores a monotonic index via `InterlockedCompareExchange(&g_FirstFailureIdx, index, -1)`, but `WriteRunReport` and `FlushTraceBuffer` test `if (ff_idx >= 0 && ff_idx < (LONG)TRACE_BUFFER_SIZE)`. In a long Isaac Sim / PhysX session (tens or hundreds of thousands of CUDA calls), a first failure at call #131,073 or later fails that check and both functions print "NO TRACED CUDA ERROR DETECTED". Fix: use 64-bit indices and test `(g_TraceHead - ff_idx) < TRACE_BUFFER_SIZE`; or copy a dedicated `TraceEntry g_FirstFailureEntry` at the moment the `InterlockedCompareExchange` wins, so ring wrap can never overwrite it.
+2. **Init and struct races in `RecordCallerDllCall` / `RecordZludaResult` / `RegisterRoute`.** `if (!g_CallerLockInit) { InitializeCriticalSection(&g_CallerLock); g_CallerLockInit = 1; }` (likewise `g_TraceLockInit` / `InitTracer`) can double-init when two PhysX threads hit it at the same time → replace with `InitOnceExecuteOnce`. `RecordZludaResult` / `RegisterRoute` / `RecordGuid` do `idx = InterlockedIncrement(&count) - 1` and write the symbol while other threads `strcmp` up to `count` → half-written strings / duplicate rows; `total_duration_us += dur` and `max_duration_us` are non-atomic.
+3. **Hygiene checks.**
+   - Line ~197 (`TOOLS_RUNTIME_CALLBACK_HOOKS`): `{..., 0x2E, 0x74, 0x2E, 0x74, ...}` - double-check the repeated `2E 74` byte pair against ZLUDA's `dark_api` GUID bytes.
+   - `GetTimeMicroseconds()`: `(counter.QuadPart * 1000000) / g_PerfFreq.QuadPart` can overflow signed 64-bit after ~2.5 h if a CPU/system ever exposes a 1 GHz QPC frequency (harmless at Windows' standard 10 MHz, ~292 years), but `sec * 1000000 + (rem * 1000000) / freq` is cleaner.
+
+**C. Fast patch list**
+
+1. Guard `FormatTimestamp` + indent + `_snprintf_s` inside `if (g_TraceEnabled || is_failure)`.
+2. Move `GetCallerModule` + `RecordCallerDllCall` behind `if (g_TraceEnabled || is_failure)` (or cache `ret_addr` lock-free) - instantly removes the global `g_CallerLock` and the loader-lock storm from `GHOST_TRACE=0`.
+3. Copy `g_FirstFailureEntry` when the `InterlockedCompareExchange` wins so failures past call #131,072 are never dropped; replace manual `*Init` flags with `InitOnceExecuteOnce`.
+
+### 10.3 Live monitoring dashboard: 10 Hz ANSI reader thread instead of `fprintf` per call
+
+The separate `g_FirstFailureEntry` + `is_failure` guard from §10.2 also makes it possible to drop `fprintf(stderr, ...)` under `GHOST_TRACE=1` and instead spawn a 10 Hz reader thread displaying live (useful for long sessions, benchmarks and live demos):
+
+- `g_StatTotal`, `g_StatSpoof`, `g_StatForward`, `g_StatError`
+- `g_Histogram[]`
+- the latest 6-8 entries from `g_TraceBuffer`
+
+This gives a live ANSI dashboard without nuking a single FPS. Proposed follow-up artifact: cleaned-up drop-in `_ghost_trace_fast_internal` plus the 10 Hz dashboard thread (not implemented/integrated yet).
 
 ---
 
